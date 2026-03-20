@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matter Insight Engine – Case Strategy Edition</title>
+  <style>
+    :root {
+      --bg: #0f1220;
+      --panel: #171b2e;
+      --soft: #202744;
+      --line: #2e365d;
+      --text: #edf1ff;
+      --muted: #aab3d6;
+      --accent: #7cc4ff;
+      --good: #6bd39e;
+      --warn: #ffd166;
+      --bad: #ff7d7d;
+      --chip: #242d50;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: Inter, Segoe UI, Roboto, Arial, sans-serif; background: linear-gradient(180deg,#0c1020 0%,#101528 100%); color: var(--text);
+    }
+    .wrap { max-width: 1400px; margin: 0 auto; padding: 24px; }
+    .hero { display:flex; justify-content:space-between; gap: 24px; align-items:end; margin-bottom: 20px; }
+    h1 { margin:0; font-size: 34px; letter-spacing: -0.03em; }
+    .sub { color: var(--muted); margin-top: 8px; max-width: 820px; line-height: 1.45; }
+    .badge { display:inline-block; padding:6px 10px; background:#12213d; color:var(--accent); border:1px solid #24426f; border-radius:999px; font-size:12px; }
+    .grid { display:grid; grid-template-columns: 380px 1fr; gap: 20px; }
+    .panel { background: rgba(23,27,46,.94); border:1px solid var(--line); border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+    .panel .hd { padding: 18px 20px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+    .panel .bd { padding: 18px 20px; }
+    .uploader { display:grid; gap: 12px; }
+    .drop { border:1px dashed #4a5694; background:#12172b; border-radius:14px; padding:14px; }
+    .drop label { display:block; font-weight:700; margin-bottom:6px; }
+    .drop p { margin:0 0 10px 0; color: var(--muted); font-size: 13px; }
+    input[type=file] { width:100%; color:var(--muted); }
+    button { background: linear-gradient(180deg,#7ec3ff,#5ea8ff); color:#07111f; border:0; border-radius:12px; padding: 12px 14px; font-weight:800; cursor:pointer; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .ghost { background: transparent; color: var(--text); border:1px solid var(--line); }
+    .meta { display:grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-top: 14px; }
+    .stat { background: #12172b; border:1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .stat b { display:block; font-size: 20px; margin-top: 4px; }
+    .muted { color: var(--muted); }
+    .brief { display:grid; grid-template-columns: 1.3fr .7fr; gap: 16px; }
+    .briefCard, .sideCard, .tableWrap, .evidenceWrap, .docWrap { background:#12172b; border:1px solid var(--line); border-radius:16px; padding:16px; }
+    .sectionTitle { font-size: 12px; text-transform: uppercase; color: var(--accent); letter-spacing: .08em; margin-bottom: 10px; }
+    .brief p { margin: 0; line-height: 1.6; color: #edf1ff; }
+    .list { display:grid; gap:8px; margin-top: 12px; }
+    .riskItem, .personItem, .missingItem, .stepItem { background:#171d35; border:1px solid #2b3561; border-radius: 12px; padding: 10px 12px; }
+    .tiny { font-size:12px; }
+    .sev-High { color: var(--bad); }
+    .sev-Medium { color: var(--warn); }
+    .sev-Low { color: var(--good); }
+    .toolbar { display:flex; justify-content:space-between; gap: 10px; align-items:center; flex-wrap: wrap; margin-bottom: 12px; }
+    .chips { display:flex; flex-wrap:wrap; gap: 8px; }
+    .chip { background: var(--chip); border:1px solid #374371; color: var(--text); padding: 8px 10px; border-radius: 999px; font-size: 12px; cursor:pointer; }
+    .chip.active { outline:2px solid var(--accent); }
+    table { width:100%; border-collapse: collapse; }
+    th, td { text-align:left; padding: 10px; border-bottom: 1px solid #253055; vertical-align: top; }
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; }
+    tr:hover { background:#151a2f; }
+    .clickable { cursor:pointer; }
+    .conf { font-size:12px; color: var(--muted); }
+    .tag { display:inline-block; margin-right:6px; padding: 4px 8px; border-radius: 999px; font-size: 11px; background: #222c4c; border:1px solid #35426f; }
+    .cols { display:grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    pre { white-space: pre-wrap; background:#0f1427; border:1px solid var(--line); border-radius: 14px; padding: 14px; max-height: 550px; overflow:auto; }
+    .notice { border-left:4px solid var(--warn); background:#1c1f2f; padding:12px 14px; border-radius: 10px; color:#ffe9a8; }
+    .loader { display:none; gap:10px; align-items:center; color:var(--muted); }
+    .loader.show { display:flex; }
+    .spinner { width:16px; height:16px; border-radius:50%; border: 2px solid #2f3d6d; border-top-color: var(--accent); animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 1120px) { .grid, .brief, .cols { grid-template-columns: 1fr; } .meta { grid-template-columns: repeat(2,1fr);} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <div class="badge">Case Strategy Edition</div>
+        <h1>Matter Insight Engine</h1>
+        <div class="sub">Upload pleadings, defence, particulars, and the document collection. The app builds a machine-assisted fact matrix, links evidence for disputed facts, and surfaces possible missing facts with a visible defensibility layer.</div>
+      </div>
+      <div class="notice tiny">Machine-assisted draft only. Verify all outputs against the uploaded pleadings and source evidence before relying on them. This version also adds quick CSV export and cleaner evidence scoring.</div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <div class="hd"><strong>Upload & Analyze</strong><span class="muted tiny">txt, eml, md, csv, json, docx, zip</span></div>
+        <div class="bd">
+          <div class="uploader">
+            <div class="drop">
+              <label>Pleadings</label>
+              <p>Statement of claim, originating process, or equivalent.</p>
+              <input id="pleadings" type="file" multiple>
+            </div>
+            <div class="drop">
+              <label>Defence</label>
+              <p>Defence, response, or equivalent position documents.</p>
+              <input id="defence" type="file" multiple>
+            </div>
+            <div class="drop">
+              <label>Particulars (optional)</label>
+              <p>Further particulars or clarifying materials.</p>
+              <input id="particulars" type="file" multiple>
+            </div>
+            <div class="drop">
+              <label>Document collection</label>
+              <p>The broader dataset to search for helpful / harmful evidence.</p>
+              <input id="collection" type="file" multiple>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <button id="analyzeBtn">Analyze case structure</button>
+              <button id="exportBtn" class="ghost">Export fact matrix CSV</button>
+              <button id="sampleBtn" class="ghost">Load demo tips</button>
+            </div>
+            <div id="loader" class="loader"><div class="spinner"></div><span>Analyzing pleadings, extracting facts, and linking evidence…</span></div>
+            <div id="notes" class="tiny muted"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="hd"><strong>Executive Briefing</strong><span id="generatedAt" class="muted tiny">Awaiting analysis</span></div>
+        <div class="bd" id="briefRoot">
+          <div class="muted">Upload materials and run analysis to generate the pleaded fact outline, evidence links, and suggested missing facts.</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="results" style="display:none; margin-top:20px;">
+      <div class="panel" style="margin-bottom:20px;">
+        <div class="bd">
+          <div class="meta">
+            <div class="stat"><span class="muted tiny">Candidate facts</span><b id="factsCount">0</b></div>
+            <div class="stat"><span class="muted tiny">Disputed</span><b id="disputedCount">0</b></div>
+            <div class="stat"><span class="muted tiny">Agreed</span><b id="agreedCount">0</b></div>
+            <div class="stat"><span class="muted tiny">Missing facts</span><b id="missingCount">0</b></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:20px;">
+        <div class="hd"><strong>Fact Matrix</strong><span class="muted tiny">Click a row to open evidence</span></div>
+        <div class="bd">
+          <div class="toolbar">
+            <div class="chips" id="filters">
+              <div class="chip active" data-filter="All">All</div>
+              <div class="chip" data-filter="Disputed">Disputed</div>
+              <div class="chip" data-filter="Agreed">Agreed</div>
+              <div class="chip" data-filter="Unclear">Unclear</div>
+            </div>
+          </div>
+          <div class="tableWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fact</th>
+                  <th>Pleaded by</th>
+                  <th>Status</th>
+                  <th>Source</th>
+                  <th>Evidence</th>
+                </tr>
+              </thead>
+              <tbody id="factTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="cols">
+        <div class="panel">
+          <div class="hd"><strong>Evidence & Warnings</strong><span id="selectedFactLabel" class="muted tiny">Select a fact row</span></div>
+          <div class="bd">
+            <div class="evidenceWrap" id="evidenceRoot">
+              <div class="muted">Supporting and harmful evidence will appear here.</div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="hd"><strong>Document Preview</strong><span id="docLabel" class="muted tiny">No document selected</span></div>
+          <div class="bd"><div class="docWrap"><pre id="docPreview">Click an evidence item to open the source text.</pre></div></div>
+        </div>
+      </div>
+
+      <div class="cols" style="margin-top:20px;">
+        <div class="panel">
+          <div class="hd"><strong>Possible Missing Facts</strong><span class="muted tiny">Machine suggestions only</span></div>
+          <div class="bd"><div class="list" id="missingRoot"></div></div>
+        </div>
+        <div class="panel">
+          <div class="hd"><strong>Defensibility Layer</strong><span class="muted tiny">Deliberately cautious by design</span></div>
+          <div class="bd"><div class="list" id="defRoot"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = { data: null, filter: 'All', selectedFactId: null, selectedDocId: null };
+
+    const $ = (id) => document.getElementById(id);
+    const fileInputs = ['pleadings','defence','particulars','collection'];
+
+    $('sampleBtn').addEventListener('click', () => {
+      $('notes').innerHTML = 'For a quick test, upload a short pleading/defence pair plus your broader evidence zip. Best results come from: (1) a concise claim document, (2) a defence that admits/denies facts clearly, and (3) a zip full of emails or notes. Then click a disputed fact row to inspect helpful vs harmful evidence.';
+    });
+
+    $('exportBtn').addEventListener('click', async () => {
+      const form = new FormData();
+      for (const key of fileInputs) {
+        const input = $(key);
+        for (const f of input.files) form.append(key, f);
+      }
+      if (![...fileInputs].some(k => $(k).files.length)) { $('notes').textContent = 'Upload some files first.'; return; }
+      try {
+        $('notes').textContent = 'Preparing CSV export…';
+        const res = await fetch('/api/export/fact-matrix.csv', { method: 'POST', body: form });
+        if (!res.ok) { const d = await res.json(); throw new Error(d.error || 'Export failed.'); }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'fact_matrix.csv'; a.click();
+        URL.revokeObjectURL(url);
+        $('notes').textContent = 'CSV exported.';
+      } catch (err) { $('notes').textContent = err.message; }
+    });
+
+    document.querySelectorAll('.chip').forEach(ch => {
+      ch.addEventListener('click', () => {
+        document.querySelectorAll('.chip').forEach(x => x.classList.remove('active'));
+        ch.classList.add('active');
+        state.filter = ch.dataset.filter;
+        renderFactTable();
+      });
+    });
+
+    $('analyzeBtn').addEventListener('click', analyze);
+
+    async function analyze() {
+      const form = new FormData();
+      for (const key of fileInputs) {
+        const input = $(key);
+        for (const f of input.files) form.append(key, f);
+      }
+      $('loader').classList.add('show');
+      $('analyzeBtn').disabled = true;
+      $('notes').textContent = '';
+      try {
+        const res = await fetch('/api/analyze', { method: 'POST', body: form });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Analysis failed.');
+        state.data = data;
+        state.selectedFactId = data.fact_matrix?.[0]?.id || null;
+        renderAll();
+      } catch (err) {
+        $('notes').textContent = err.message;
+      } finally {
+        $('loader').classList.remove('show');
+        $('analyzeBtn').disabled = false;
+      }
+    }
+
+    function esc(s='') {
+      return s.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function renderAll() {
+      const { overview, generated_at, notes } = state.data;
+      $('results').style.display = 'block';
+      $('generatedAt').textContent = `Generated ${new Date(generated_at).toLocaleString()}`;
+      $('notes').innerHTML = notes.map(n => `<div>• ${esc(n)}</div>`).join('');
+      $('factsCount').textContent = overview.counts.facts;
+      $('disputedCount').textContent = overview.counts.disputed;
+      $('agreedCount').textContent = overview.counts.agreed;
+      $('missingCount').textContent = overview.counts.missing;
+      $('briefRoot').innerHTML = renderBriefingHtml(overview);
+      renderFactTable();
+      renderMissing();
+      renderDefensibility();
+      renderEvidence();
+    }
+
+    function renderBriefingHtml(overview) {
+      return `
+        <div class="brief">
+          <div class="briefCard">
+            <div class="sectionTitle">What’s going on</div>
+            <p>${esc(overview.narrative)}</p>
+            <div class="sectionTitle" style="margin-top:16px;">What you should do next</div>
+            <div class="list">${overview.next_steps.map(s => `<div class="stepItem">${esc(s)}</div>`).join('')}</div>
+          </div>
+          <div class="sideCard">
+            <div class="sectionTitle">Key risks</div>
+            <div class="list">
+              ${overview.risks.map(r => `<div class="riskItem"><strong>${esc(r.name)}</strong> <span class="sev-${esc(r.severity)}">${esc(r.severity)}</span><div class="tiny muted">${r.count} signal hits · top docs: ${esc(r.top_docs.join(', '))}</div></div>`).join('') || '<div class="muted">No major risk clusters detected.</div>'}
+            </div>
+            <div class="sectionTitle" style="margin-top:16px;">Key people</div>
+            <div class="list">
+              ${overview.top_people.map(p => `<div class="personItem"><strong>${esc(p.name)}</strong><div class="tiny muted">Mentioned ${p.count} times across the collection.</div></div>`).join('') || '<div class="muted">No people extracted.</div>'}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function getVisibleFacts() {
+      const facts = state.data?.fact_matrix || [];
+      return facts.filter(f => state.filter === 'All' || f.status === state.filter);
+    }
+
+    function renderFactTable() {
+      const rows = getVisibleFacts();
+      $('factTableBody').innerHTML = rows.map(f => `
+        <tr class="clickable" onclick="window.selectFact('${f.id}')">
+          <td><strong>${esc(f.fact)}</strong><div class="conf">Confidence ${Math.round(f.confidence*100)}%</div></td>
+          <td>${esc(f.pleaded_by)}</td>
+          <td><span class="tag">${esc(f.status)}</span>${f.harmful_count ? `<span class="tag">${f.harmful_count} harmful</span>`:''}${f.helpful_count ? `<span class="tag">${f.helpful_count} helpful</span>`:''}</td>
+          <td>${esc(f.source)}${f.opposing_reference ? `<div class="tiny muted">Opposing: ${esc(f.opposing_reference)}</div>`:''}</td>
+          <td>${f.evidence.length} linked items</td>
+        </tr>`).join('') || '<tr><td colspan="5" class="muted">No facts match this filter.</td></tr>';
+      if (!rows.find(r => r.id === state.selectedFactId)) state.selectedFactId = rows[0]?.id || null;
+      renderEvidence();
+    }
+
+    window.selectFact = function(id) {
+      state.selectedFactId = id;
+      renderEvidence();
+    }
+
+    function renderEvidence() {
+      const fact = (state.data?.fact_matrix || []).find(f => f.id === state.selectedFactId);
+      if (!fact) {
+        $('evidenceRoot').innerHTML = '<div class="muted">Select a fact row to open evidence.</div>';
+        return;
+      }
+      $('selectedFactLabel').textContent = fact.status + ' · ' + fact.source;
+      $('evidenceRoot').innerHTML = `
+        <div class="sectionTitle">Selected fact</div>
+        <div class="riskItem"><strong>${esc(fact.fact)}</strong><div class="tiny muted">${esc(fact.pleaded_by)} · confidence ${Math.round(fact.confidence*100)}%</div></div>
+        <div class="sectionTitle" style="margin-top:16px;">Warnings</div>
+        <div class="list">${fact.warnings.map(w => `<div class="riskItem">${esc(w)}</div>`).join('')}</div>
+        <div class="sectionTitle" style="margin-top:16px;">Linked evidence</div>
+        <div class="list">${fact.evidence.map(e => `<div class="riskItem clickable" onclick="window.openDoc('${e.doc_id}')"><span class="tag">${esc(e.direction)}</span> <strong>${esc(e.doc)}</strong><div class="tiny muted">Similarity ${Math.round(e.score*100)}%</div><div>${esc(e.snippet)}</div></div>`).join('') || '<div class="muted">No linked evidence found.</div>'}</div>
+      `;
+    }
+
+    window.openDoc = function(docId) {
+      const doc = (state.data?.documents || []).find(d => d.id === docId);
+      if (!doc) return;
+      $('docLabel').textContent = doc.name + ' · ' + doc.group;
+      $('docPreview').textContent = doc.text;
+    }
+
+    function renderMissing() {
+      const items = state.data?.missing_facts || [];
+      $('missingRoot').innerHTML = items.map(m => `<div class="missingItem"><strong>${esc(m.fact)}</strong><div class="tiny muted">Seen in ${esc(m.doc)}</div><div class="tiny">${esc(m.reason)}</div></div>`).join('') || '<div class="muted">No missing fact suggestions.</div>';
+    }
+
+    function renderDefensibility() {
+      const items = state.data?.overview?.defensibility || [];
+      $('defRoot').innerHTML = items.map(i => `<div class="riskItem">${esc(i)}</div>`).join('');
+    }
+  </script>
+</body>
+</html>
